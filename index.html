@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Peony Garden</title>
+  <title>Peony Bouquet</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -13,10 +13,7 @@
       width: 100vw;
       height: 100vh;
     }
-    #garden {
-      width: 100vw;
-      height: 100vh;
-    }
+    #garden { width: 100vw; height: 100vh; }
   </style>
 </head>
 <body>
@@ -31,165 +28,237 @@
       return e;
     }
 
-    // ─── Task 2: createPeony ────────────────────────────────────────────────
+    // ─── createPeony(flowerX%, flowerY%, baseX%, baseY%, scale) ────────────
+    // Stem runs from (baseX, baseY) up to (flowerX, flowerY) as a bezier curve.
 
-    function createPeony(xPct, yPct, scale) {
+    function createPeony(fxPct, fyPct, bxPct, byPct, scale) {
       const vw = window.innerWidth;
       const vh = window.innerHeight;
-      const cx = vw * xPct;
-      const cy = vh * yPct;
+      const fx = vw * fxPct;
+      const fy = vh * fyPct;
+      const bx = vw * bxPct;
+      const by = vh * byPct;
       const s  = scale;
 
       const group = el('g', { class: 'peony' });
 
-      // ── Stem ──────────────────────────────────────────────────────────────
-      // Grows from cy+10 (bottom anchor) up to cy-130*s (flower base)
-      const stemLen = 160 * s;
-      const stemBot = cy + 10;
-      const stemTop = cy - stemLen;
-      const ctrlX   = cx + 18 * s;
+      // Control point arcs outward from center for natural curve
+      const ctrlX = fx + (fx - bx) * 0.25;
+      const ctrlY = (fy + by) / 2;
 
+      // FIX: no scale(0) in style — anime.js owns the initial scale via [0, 1]
       const stem = el('path', {
-        class: 'd',
-        d: `M ${cx} ${stemBot} Q ${ctrlX} ${(stemBot + stemTop) / 2} ${cx} ${stemTop}`,
+        class: 'stem',
+        d: `M ${bx} ${by} Q ${ctrlX} ${ctrlY} ${fx} ${fy}`,
         fill: 'none',
         stroke: '#3d5c35',
         'stroke-width': 4 * s,
         'stroke-linecap': 'round',
-        style: `transform-origin: ${cx}px ${stemBot}px; transform: scaleY(0);`
+        style: `transform-origin: ${bx}px ${by}px; transform: scale(0);`
       });
-      stem.classList.add('stem');
       group.appendChild(stem);
 
-      // ── Leaves ────────────────────────────────────────────────────────────
-      const leafDefs = [
-        { t: 0.42, side: 1,  rot: 38 },
-        { t: 0.65, side: -1, rot: -32 }
-      ];
-
-      leafDefs.forEach((ld, i) => {
-        const lx = cx + ld.side * 14 * s + (ctrlX - cx) * ld.t * ld.t;
-        const ly = stemBot + (stemTop - stemBot) * ld.t;
-        const lw = 28 * s;
-        const lh = 14 * s;
+      // Leaves at t=0.38 and t=0.65 along the quadratic bezier
+      [0.38, 0.65].forEach((t, i) => {
+        const lx = (1-t)*(1-t)*bx + 2*(1-t)*t*ctrlX + t*t*fx;
+        const ly = (1-t)*(1-t)*by + 2*(1-t)*t*ctrlY + t*t*fy;
+        const lw = 30 * s, lh = 14 * s;
+        const side = i === 0 ? 1 : -1;
+        const rot  = side * (i === 0 ? 38 : 32);
+        // FIX: position baked into transform; scale(0) removed — anime.js sets initial scale
         const leaf = el('path', {
           class: 'leaf',
           'data-leaf': i,
-          d: `M 0 0 C ${lw * 0.3} ${-lh} ${lw * 0.7} ${-lh} ${lw} 0 C ${lw * 0.7} ${lh * 0.4} ${lw * 0.3} ${lh * 0.4} 0 0 Z`,
+          d: `M 0 0 C ${lw*0.3} ${-lh} ${lw*0.7} ${-lh} ${lw} 0 C ${lw*0.7} ${lh*0.4} ${lw*0.3} ${lh*0.4} 0 0 Z`,
           fill: '#4a7040',
-          style: `transform: translate(${lx}px, ${ly}px) rotate(${ld.rot * ld.side}deg) scale(0); transform-origin: 0px 0px;`
+          style: `transform: translate(${lx}px,${ly}px) rotate(${rot}deg) scale(0); transform-origin: 0px 0px;`
         });
         group.appendChild(leaf);
       });
 
-      // ── Petals ────────────────────────────────────────────────────────────
+      // 5 rings × 10 petals = 50 petals — dense, full peony head
       const ringDefs = [
-        { ring: 1, color: '#7a2d42', r: 72, petalW: 22, petalH: 38 },
-        { ring: 2, color: '#9b3a52', r: 56, petalW: 20, petalH: 34 },
-        { ring: 3, color: '#c4687e', r: 42, petalW: 17, petalH: 28 },
-        { ring: 4, color: '#e8a8b8', r: 28, petalW: 13, petalH: 22 },
-        { ring: 5, color: '#f5d0d8', r: 16, petalW: 10, petalH: 16 }
+        { ring: 1, color: '#7a2d42', r: 52, petalW: 38, petalH: 62 },
+        { ring: 2, color: '#9b3a52', r: 38, petalW: 34, petalH: 54 },
+        { ring: 3, color: '#c4687e', r: 26, petalW: 28, petalH: 44 },
+        { ring: 4, color: '#e8a8b8', r: 16, petalW: 22, petalH: 34 },
+        { ring: 5, color: '#f5d0d8', r:  8, petalW: 16, petalH: 24 }
       ];
 
-      const flowerCx = cx;
-      const flowerCy = stemTop;
-
       ringDefs.forEach(rd => {
-        for (let p = 0; p < 8; p++) {
-          const angle = (p / 8) * Math.PI * 2 - Math.PI / 2;
-          const pw = rd.petalW * s;
-          const ph = rd.petalH * s;
-
-          // Teardrop bezier: base at origin, tip upward
-          const petalPath = `M 0 0 C ${pw * 0.6} ${-ph * 0.1} ${pw * 0.7} ${-ph * 0.7} 0 ${-ph} C ${-pw * 0.7} ${-ph * 0.7} ${-pw * 0.6} ${-ph * 0.1} 0 0 Z`;
-
-          const baseX = flowerCx + Math.cos(angle) * rd.r * s * 0.2;
-          const baseY = flowerCy + Math.sin(angle) * rd.r * s * 0.2;
-          const deg   = (angle * 180) / Math.PI + 90;
-
+        for (let p = 0; p < 10; p++) {
+          const angle = (p / 10) * Math.PI * 2 - Math.PI / 2;
+          const pw = rd.petalW * s, ph = rd.petalH * s;
+          const petalPath = `M 0 0 C ${pw*0.6} ${-ph*0.1} ${pw*0.7} ${-ph*0.7} 0 ${-ph} C ${-pw*0.7} ${-ph*0.7} ${-pw*0.6} ${-ph*0.1} 0 0 Z`;
+          // Petals placed at 55% of ring radius — tight, dense flower head
           const petal = el('path', {
             class: 'petal',
             'data-ring': rd.ring,
             'data-petal': p,
             d: petalPath,
             fill: rd.color,
-            style: `transform: translate(${baseX}px, ${baseY}px) rotate(${deg}deg) scale(0); transform-origin: 0px 0px;`
+            style: `transform: translate(${fx + Math.cos(angle)*rd.r*s*0.55}px,${fy + Math.sin(angle)*rd.r*s*0.55}px) rotate(${(angle*180/Math.PI)+90}deg) scale(0); transform-origin: 0px 0px;`
           });
           group.appendChild(petal);
         }
       });
 
-      // ── Center ────────────────────────────────────────────────────────────
       const center = el('circle', {
         class: 'center',
-        cx: flowerCx,
-        cy: flowerCy,
-        r: 10 * s,
+        cx: fx, cy: fy, r: 10 * s,
         fill: '#fce8e8',
-        style: `transform-origin: ${flowerCx}px ${flowerCy}px; transform: scale(0);`
+        style: `transform-origin: ${fx}px ${fy}px; transform: scale(0);`
       });
       group.appendChild(center);
 
       return group;
     }
 
-    // ─── Task 3: bloomPeony ─────────────────────────────────────────────────
+    // ─── bloomPeony ─────────────────────────────────────────────────────────
 
     function bloomPeony(group, delay) {
-      const tl = anime.timeline({ delay });
+      const stem = group.querySelector('.stem');
+      const leaves = group.querySelectorAll('.leaf');
+      const center = group.querySelector('.center');
 
-      // Step 1 — Stem grows up
-      tl.add({
-        targets: group.querySelector('.stem'),
-        scaleY: [0, 1],
+      // Animate stem: scale from 0→1 preserving transform-origin
+      anime({
+        targets: stem,
+        scale: [0, 1],
         duration: 600,
+        delay,
         easing: 'easeOutQuart'
       });
 
-      // Step 2 — Leaves appear (overlaps stem by 200ms)
-      tl.add({
-        targets: group.querySelectorAll('.leaf'),
+      // Animate leaves after stem starts
+      anime({
+        targets: leaves,
         scale: [0, 1],
         duration: 400,
-        easing: 'easeOutBack',
-        delay: anime.stagger(150)
-      }, '-=200');
+        delay: (el, i) => delay + 400 + i * 150,
+        easing: 'easeOutBack'
+      });
 
-      // Step 3 — Petals open ring by ring, outer (ring 1) first
+      // Animate petals ring by ring (10 petals each)
       for (let ring = 1; ring <= 5; ring++) {
-        tl.add({
-          targets: group.querySelectorAll(`[data-ring="${ring}"]`),
+        const petals = group.querySelectorAll(`[data-ring="${ring}"]`);
+        const ringDelay = delay + 300 + (ring - 1) * 280;
+        anime({
+          targets: petals,
           scale: [0, 1],
-          translateY: [8, 0],
           duration: 700,
-          easing: 'easeOutElastic(1, 0.6)',
-          delay: anime.stagger(55)
-        }, ring === 1 ? undefined : '-=400');
+          delay: (el, i) => ringDelay + i * 40,
+          easing: 'easeOutElastic(1, 0.6)'
+        });
       }
 
-      // Step 4 — Center pops
-      tl.add({
-        targets: group.querySelector('.center'),
+      // Center pip
+      anime({
+        targets: center,
         scale: [0, 1.1, 1],
         duration: 400,
+        delay: delay + 1800,
         easing: 'easeOutBack'
-      }, '-=300');
+      });
     }
 
-    // ─── Task 4: Place 3 peonies and trigger blooms ─────────────────────────
+    // ─── createRibbon — drawn wrap + bow at bouquet base ────────────────────
+
+    function createRibbon(bxPct, byPct) {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const cx = vw * bxPct;
+      const cy = vh * byPct;
+      const g  = el('g', { class: 'ribbon' });
+
+      // Wrap band
+      const wrap = el('rect', {
+        x: cx - 34, y: cy - 18,
+        width: 68, height: 36, rx: 7,
+        fill: '#6d1a30',
+        style: `transform-origin: ${cx}px ${cy}px; transform: scale(0);`
+      });
+      g.appendChild(wrap);
+
+      // Ribbon tails
+      [[-1, '#5a1226'], [1, '#5a1226']].forEach(([side, col]) => {
+        const tail = el('path', {
+          d: `M ${cx + side*34} ${cy+18} L ${cx + side*62} ${cy+72} L ${cx + side*10} ${cy+50} Z`,
+          fill: col,
+          style: `transform-origin: ${cx + side*34}px ${cy+18}px; transform: scale(0);`
+        });
+        g.appendChild(tail);
+      });
+
+      // Bow loops
+      [[-1, '#8B1A3A'], [1, '#8B1A3A']].forEach(([side, col]) => {
+        const loop = el('path', {
+          d: `M ${cx} ${cy} C ${cx+side*55} ${cy-45} ${cx+side*75} ${cy-5} ${cx+side*28} ${cy+8} Z`,
+          fill: col,
+          style: `transform-origin: ${cx}px ${cy}px; transform: scale(0);`
+        });
+        g.appendChild(loop);
+      });
+
+      // Knot
+      const knot = el('circle', {
+        cx, cy, r: 11,
+        fill: '#9b3a52',
+        style: `transform-origin: ${cx}px ${cy}px; transform: scale(0);`
+      });
+      g.appendChild(knot);
+
+      return g;
+    }
+
+    function bloomRibbon(group, delay) {
+      anime({
+        targets: group.querySelector('rect'),
+        scale: [0, 1],
+        duration: 450,
+        delay,
+        easing: 'easeOutBack'
+      });
+      anime({
+        targets: [...group.querySelectorAll('path'), group.querySelector('circle')],
+        scale: [0, 1],
+        duration: 320,
+        delay: (el, i) => delay + 300 + i * 70,
+        easing: 'easeOutBack'
+      });
+    }
+
+    // ─── Bouquet layout — 7 peonies, all stems converge to base ─────────────
 
     const garden = document.getElementById('garden');
+    const BY = 0.80; // stem base y (bouquet handle)
 
+    // Ribbon drawn first so stems layer over it
+    const ribbon = createRibbon(0.50, BY);
+    garden.appendChild(ribbon);
+    bloomRibbon(ribbon, 0);
+
+    // FIX: flower fy values raised (increased) to shorten stem length
     const peonyDefs = [
-      { x: 0.22, y: 0.72, scale: 0.9,  delay: 0    },
-      { x: 0.50, y: 0.68, scale: 1.1,  delay: 1200 },
-      { x: 0.78, y: 0.74, scale: 0.85, delay: 2400 }
+      // back center — tallest, biggest
+      { fx: 0.50, fy: 0.34, bx: 0.500, delay: 0    , scale: 1.15 },
+      // second row
+      { fx: 0.41, fy: 0.39, bx: 0.487, delay: 350  , scale: 1.00 },
+      { fx: 0.59, fy: 0.39, bx: 0.513, delay: 350  , scale: 1.00 },
+      // third row
+      { fx: 0.33, fy: 0.45, bx: 0.472, delay: 700  , scale: 0.88 },
+      { fx: 0.67, fy: 0.45, bx: 0.528, delay: 700  , scale: 0.88 },
+      // front row — unchanged, overlap looks good
+      { fx: 0.40, fy: 0.54, bx: 0.486, delay: 1050 , scale: 0.92 },
+      { fx: 0.60, fy: 0.54, bx: 0.514, delay: 1050 , scale: 0.92 },
+      // center front — directly below main flower
+      { fx: 0.50, fy: 0.48, bx: 0.500, delay: 800  , scale: 0.95 },
     ];
 
     peonyDefs.forEach(pd => {
-      const group = createPeony(pd.x, pd.y, pd.scale);
+      const group = createPeony(pd.fx, pd.fy, pd.bx, BY, pd.scale);
       garden.appendChild(group);
-      bloomPeony(group, pd.delay);
+      bloomPeony(group, pd.delay + 300); // slight offset so ribbon appears first
     });
   </script>
 </body>
