@@ -9,15 +9,25 @@
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
       background: #120a0e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
       overflow: hidden;
-      width: 100vw;
-      height: 100vh;
     }
-    #garden { width: 100vw; height: 100vh; }
+    #garden-wrap {
+      width: min(92vw, 560px);
+      aspect-ratio: 4 / 5;
+    }
+    #garden { width: 100%; height: 100%; }
   </style>
 </head>
 <body>
-  <svg id="garden" xmlns="http://www.w3.org/2000/svg"></svg>
+  <div id="garden-wrap">
+    <svg id="garden" xmlns="http://www.w3.org/2000/svg"
+         viewBox="0 0 800 1000"
+         preserveAspectRatio="xMidYMid meet"></svg>
+  </div>
 
   <script>
     const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -28,25 +38,16 @@
       return e;
     }
 
-    // ─── createPeony(flowerX%, flowerY%, baseX%, baseY%, scale) ────────────
-    // Stem runs from (baseX, baseY) up to (flowerX, flowerY) as a bezier curve.
+    // All coordinates are in the fixed 800×1000 design canvas.
+    // The SVG viewBox scales the whole composition uniformly — no per-viewport math.
 
-    function createPeony(fxPct, fyPct, bxPct, byPct, scale) {
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      const fx = vw * fxPct;
-      const fy = vh * fyPct;
-      const bx = vw * bxPct;
-      const by = vh * byPct;
-      const s  = scale;
-
+    function createPeony(fx, fy, bx, by, scale) {
+      const s = scale;
       const group = el('g', { class: 'peony' });
 
-      // Control point arcs outward from center for natural curve
       const ctrlX = fx + (fx - bx) * 0.25;
       const ctrlY = (fy + by) / 2;
 
-      // FIX: no scale(0) in style — anime.js owns the initial scale via [0, 1]
       const stem = el('path', {
         class: 'stem',
         d: `M ${bx} ${by} Q ${ctrlX} ${ctrlY} ${fx} ${fy}`,
@@ -58,14 +59,12 @@
       });
       group.appendChild(stem);
 
-      // Leaves at t=0.38 and t=0.65 along the quadratic bezier
       [0.38, 0.65].forEach((t, i) => {
         const lx = (1-t)*(1-t)*bx + 2*(1-t)*t*ctrlX + t*t*fx;
         const ly = (1-t)*(1-t)*by + 2*(1-t)*t*ctrlY + t*t*fy;
         const lw = 30 * s, lh = 14 * s;
         const side = i === 0 ? 1 : -1;
         const rot  = side * (i === 0 ? 38 : 32);
-        // FIX: position baked into transform; scale(0) removed — anime.js sets initial scale
         const leaf = el('path', {
           class: 'leaf',
           'data-leaf': i,
@@ -76,7 +75,6 @@
         group.appendChild(leaf);
       });
 
-      // 5 rings × 10 petals = 50 petals — dense, full peony head
       const ringDefs = [
         { ring: 1, color: '#7a2d42', r: 52, petalW: 38, petalH: 62 },
         { ring: 2, color: '#9b3a52', r: 38, petalW: 34, petalH: 54 },
@@ -90,7 +88,6 @@
           const angle = (p / 10) * Math.PI * 2 - Math.PI / 2;
           const pw = rd.petalW * s, ph = rd.petalH * s;
           const petalPath = `M 0 0 C ${pw*0.6} ${-ph*0.1} ${pw*0.7} ${-ph*0.7} 0 ${-ph} C ${-pw*0.7} ${-ph*0.7} ${-pw*0.6} ${-ph*0.1} 0 0 Z`;
-          // Petals placed at 55% of ring radius — tight, dense flower head
           const petal = el('path', {
             class: 'petal',
             'data-ring': rd.ring,
@@ -114,14 +111,11 @@
       return group;
     }
 
-    // ─── bloomPeony ─────────────────────────────────────────────────────────
-
     function bloomPeony(group, delay) {
       const stem = group.querySelector('.stem');
       const leaves = group.querySelectorAll('.leaf');
       const center = group.querySelector('.center');
 
-      // Animate stem: scale from 0→1 preserving transform-origin
       anime({
         targets: stem,
         scale: [0, 1],
@@ -130,7 +124,6 @@
         easing: 'easeOutQuart'
       });
 
-      // Animate leaves after stem starts
       anime({
         targets: leaves,
         scale: [0, 1],
@@ -139,7 +132,6 @@
         easing: 'easeOutBack'
       });
 
-      // Animate petals ring by ring (10 petals each)
       for (let ring = 1; ring <= 5; ring++) {
         const petals = group.querySelectorAll(`[data-ring="${ring}"]`);
         const ringDelay = delay + 300 + (ring - 1) * 280;
@@ -152,7 +144,6 @@
         });
       }
 
-      // Center pip
       anime({
         targets: center,
         scale: [0, 1.1, 1],
@@ -162,16 +153,9 @@
       });
     }
 
-    // ─── createRibbon — drawn wrap + bow at bouquet base ────────────────────
+    function createRibbon(cx, cy) {
+      const g = el('g', { class: 'ribbon' });
 
-    function createRibbon(bxPct, byPct) {
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      const cx = vw * bxPct;
-      const cy = vh * byPct;
-      const g  = el('g', { class: 'ribbon' });
-
-      // Wrap band
       const wrap = el('rect', {
         x: cx - 34, y: cy - 18,
         width: 68, height: 36, rx: 7,
@@ -180,7 +164,6 @@
       });
       g.appendChild(wrap);
 
-      // Ribbon tails
       [[-1, '#5a1226'], [1, '#5a1226']].forEach(([side, col]) => {
         const tail = el('path', {
           d: `M ${cx + side*34} ${cy+18} L ${cx + side*62} ${cy+72} L ${cx + side*10} ${cy+50} Z`,
@@ -190,7 +173,6 @@
         g.appendChild(tail);
       });
 
-      // Bow loops
       [[-1, '#8B1A3A'], [1, '#8B1A3A']].forEach(([side, col]) => {
         const loop = el('path', {
           d: `M ${cx} ${cy} C ${cx+side*55} ${cy-45} ${cx+side*75} ${cy-5} ${cx+side*28} ${cy+8} Z`,
@@ -200,7 +182,6 @@
         g.appendChild(loop);
       });
 
-      // Knot
       const knot = el('circle', {
         cx, cy, r: 11,
         fill: '#9b3a52',
@@ -228,37 +209,29 @@
       });
     }
 
-    // ─── Bouquet layout — 7 peonies, all stems converge to base ─────────────
-
     const garden = document.getElementById('garden');
-    const BY = 0.80; // stem base y (bouquet handle)
+    const BY = 800;
 
-    // Ribbon drawn first so stems layer over it
-    const ribbon = createRibbon(0.50, BY);
+    const ribbon = createRibbon(400, BY);
     garden.appendChild(ribbon);
     bloomRibbon(ribbon, 0);
 
-    // FIX: flower fy values raised (increased) to shorten stem length
+    // Fixed coordinates on the 800×1000 canvas (converted from original vw/vh percentages).
     const peonyDefs = [
-      // back center — tallest, biggest
-      { fx: 0.50, fy: 0.34, bx: 0.500, delay: 0    , scale: 1.15 },
-      // second row
-      { fx: 0.41, fy: 0.39, bx: 0.487, delay: 350  , scale: 1.00 },
-      { fx: 0.59, fy: 0.39, bx: 0.513, delay: 350  , scale: 1.00 },
-      // third row
-      { fx: 0.33, fy: 0.45, bx: 0.472, delay: 700  , scale: 0.88 },
-      { fx: 0.67, fy: 0.45, bx: 0.528, delay: 700  , scale: 0.88 },
-      // front row — unchanged, overlap looks good
-      { fx: 0.40, fy: 0.54, bx: 0.486, delay: 1050 , scale: 0.92 },
-      { fx: 0.60, fy: 0.54, bx: 0.514, delay: 1050 , scale: 0.92 },
-      // center front — directly below main flower
-      { fx: 0.50, fy: 0.48, bx: 0.500, delay: 800  , scale: 0.95 },
+      { fx: 400, fy: 340, bx: 400, delay: 0,    scale: 1.15 },
+      { fx: 328, fy: 390, bx: 390, delay: 350,  scale: 1.00 },
+      { fx: 472, fy: 390, bx: 410, delay: 350,  scale: 1.00 },
+      { fx: 264, fy: 450, bx: 378, delay: 700,  scale: 0.88 },
+      { fx: 536, fy: 450, bx: 422, delay: 700,  scale: 0.88 },
+      { fx: 320, fy: 540, bx: 389, delay: 1050, scale: 0.92 },
+      { fx: 480, fy: 540, bx: 411, delay: 1050, scale: 0.92 },
+      { fx: 400, fy: 480, bx: 400, delay: 800,  scale: 0.95 },
     ];
 
     peonyDefs.forEach(pd => {
       const group = createPeony(pd.fx, pd.fy, pd.bx, BY, pd.scale);
       garden.appendChild(group);
-      bloomPeony(group, pd.delay + 300); // slight offset so ribbon appears first
+      bloomPeony(group, pd.delay + 300);
     });
   </script>
 </body>
