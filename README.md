@@ -1,6 +1,6 @@
-# Peony Garden
+# Peonies & Lilies
 
-An animated SVG peony garden built with anime.js — three flowers bloom left to right over ~5 seconds.
+An animated SVG bouquet built with anime.js. Cup-shaped ruffled peonies (blush, cream, coral, magenta) and stargazer and white lilies open over about 4 seconds, then the bouquet sways gently. Click it to replay.
 
 **Live site:** https://hashir-zahoor-kh.github.io/Peonies
 
