@@ -3,7 +3,19 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Peonies &amp; Lilies</title>
+  <title>Someone sent you flowers 💐</title>
+  <meta name="description" content="Tap to open your bouquet of peonies and lilies.">
+  <!-- Link previews (WhatsApp, iMessage, Instagram, email clients, etc.) -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Someone sent you flowers 💐">
+  <meta property="og:description" content="Tap to open your bouquet.">
+  <meta property="og:url" content="https://hashir-zahoor-kh.github.io/Peonies/">
+  <meta property="og:image" content="https://hashir-zahoor-kh.github.io/Peonies/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://hashir-zahoor-kh.github.io/Peonies/og-image.png">
+  <meta name="theme-color" content="#160b10">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -13,22 +25,179 @@
       align-items: center;
       justify-content: center;
       min-height: 100vh;
+      min-height: 100dvh;
       overflow: hidden;
+      font-family: Georgia, 'Times New Roman', serif;
+      color: #f6e9e4;
     }
     #garden-wrap {
+      position: relative;
       width: min(92vw, 72vh, 620px);
       aspect-ratio: 4 / 5;
     }
-    #garden { width: 100%; height: 100%; cursor: pointer; }
+    #garden { width: 100%; height: 100%; cursor: pointer; transform-origin: 50% 79%; }
+    #garden.sway { animation: sway 8.4s ease-in-out infinite; will-change: transform; }
+    @keyframes sway { 25% { transform: rotate(.6deg); } 75% { transform: rotate(-.6deg); } }
+    @media (prefers-reduced-motion: reduce) { #garden.sway { animation: none; } }
+
+    /* ---------- envelope intro ---------- */
+    #envelope-screen {
+      position: fixed; inset: 0; z-index: 20;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #envelope-screen::before {
+      content: ''; position: absolute; inset: 0;
+      background: radial-gradient(ellipse at 50% 45%, #2a141d 0%, #160b10 55%, #0d0609 100%);
+      transition: opacity 1.3s cubic-bezier(.4, 0, .2, 1) .15s;
+    }
+    #envelope-screen > * { position: relative; }
+    #envelope-screen.gone { pointer-events: none; }
+    #envelope-screen.gone::before { opacity: 0; }
+    #petals { position: fixed; inset: 0; z-index: 25; pointer-events: none; overflow: hidden; }
+    #petals i {
+      position: absolute; left: 0; top: 0; display: block;
+      border-radius: 80% 0 80% 0; will-change: transform, opacity;
+    }
+    /* Floating lives on a wrapper so stopping it never makes the envelope jump. */
+    .env-float { animation: float 3.2s ease-in-out infinite; }
+    #envelope-screen.open .env-float { animation-play-state: paused; }
+    @keyframes float { 50% { transform: translateY(-8px) rotate(-1deg); } }
+    .envelope {
+      position: relative; width: min(78vw, 340px); aspect-ratio: 3 / 2;
+      perspective: 900px;
+    }
+    .envelope .back, .envelope .front, .envelope .flap, .envelope .letter { position: absolute; }
+    .envelope .back { inset: 0; background: #e9cfc6; border-radius: 6px; box-shadow: 0 18px 40px rgba(0,0,0,.45); }
+    .envelope .back { transition: box-shadow .4s ease; }
+    #envelope-screen.gone .back { box-shadow: 0 0 0 rgba(0,0,0,0); }
+    .envelope .letter {
+      left: 8%; right: 8%; top: 10%; height: 80%; background: #fffaf5; border-radius: 4px;
+      transition: transform 1s cubic-bezier(.22, .9, .3, 1) .45s;
+      display: flex; align-items: center; justify-content: center; font-size: 26px;
+    }
+    .envelope .front {
+      inset: 0; border-radius: 6px;
+      background: linear-gradient(160deg, #f6e3dc, #e7c4ba);
+      clip-path: polygon(0 0, 50% 52%, 100% 0, 100% 100%, 0 100%);
+    }
+    .envelope .flap {
+      left: 0; right: 0; top: 0; height: 58%;
+      background: linear-gradient(180deg, #dcb0a5, #e9c8be);
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+      transform-origin: top; z-index: 2;
+      transition: transform .75s cubic-bezier(.45, 0, .2, 1), z-index 0s .38s;
+    }
+    .envelope .seal {
+      position: absolute; left: 50%; top: 52%; width: 15%; aspect-ratio: 1; z-index: 3;
+      transform: translate(-50%, -50%); border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #c9506f, #7a1530);
+      box-shadow: 0 2px 6px rgba(0,0,0,.35);
+      display: flex; align-items: center; justify-content: center; color: #f9d3dd; font-size: min(5vw, 22px);
+      transition: opacity .35s ease, transform .35s ease;
+    }
+    #envelope-screen.open .seal { opacity: 0; transform: translate(-50%, -50%) scale(1.4); }
+    #envelope-screen.open .flap { transform: rotateX(180deg); z-index: 0; }
+    #envelope-screen.open .letter { transform: translateY(-45%); }
+    #envelope-screen .env-text { transition: opacity .6s ease, transform .6s ease; }
+    #envelope-screen.open .env-text { opacity: 0; transform: translateY(10px); }
+    #envelope-screen.gone .envelope {
+      transform: scale(2.6); opacity: 0;
+      transition: transform 1.1s cubic-bezier(.55, 0, .7, .2), opacity .9s ease-in .15s;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .env-float { animation: none; }
+      #envelope-screen.gone .envelope { transform: none; }
+    }
+    .env-text { text-align: center; line-height: 1.5; }
+    .env-text h1 { font-weight: normal; font-size: clamp(22px, 5.5vw, 32px); letter-spacing: .3px; }
+    .env-text p { opacity: .65; font-size: 15px; font-style: italic; animation: pulse 2.4s ease-in-out infinite; }
+    @keyframes pulse { 50% { opacity: .3; } }
+
+    /* ---------- personal note card ---------- */
+    #note-card {
+      position: absolute; right: 1%; bottom: 3%; width: 40%;
+      background: #fffaf4; color: #4a2330;
+      border-radius: 4px; padding: 4% 5%;
+      box-shadow: 0 10px 26px rgba(0,0,0,.45);
+      font-size: clamp(11px, min(2.6vw, 2vh), 17px); line-height: 1.45;
+      transform: rotate(-3deg) translateY(16px); opacity: 0;
+      transition: opacity 1s ease, transform 1s ease;
+      pointer-events: none;
+    }
+    #note-card.show { opacity: 1; transform: rotate(-3deg); }
+    #note-card::before {
+      content: ''; position: absolute; top: -7px; left: 50%; width: 12px; height: 12px;
+      margin-left: -6px; border-radius: 50%; background: #9b3a52; box-shadow: 0 1px 3px rgba(0,0,0,.4);
+    }
+    #note-card .to { font-style: italic; margin-bottom: .4em; }
+    #note-card .msg { white-space: pre-wrap; word-wrap: break-word; }
+    #note-card .from { text-align: right; margin-top: .6em; font-style: italic; }
+
+    /* ---------- send panel ---------- */
+    #send-btn {
+      position: fixed; right: 18px; top: 18px; z-index: 10;
+      font: inherit; font-size: 15px; color: #fbe9ee;
+      background: rgba(155, 58, 82, .85); border: 1px solid rgba(255,255,255,.15);
+      padding: 10px 16px; border-radius: 999px; cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0,0,0,.4);
+    }
+    #send-btn:hover { background: rgba(176, 66, 94, .95); }
+    #send-btn { transition: opacity .6s ease, background .2s ease; }
+    #toast {
+      position: fixed; left: 50%; bottom: 28px; z-index: 30;
+      transform: translate(-50%, 12px); opacity: 0;
+      background: rgba(255, 250, 245, .95); color: #3d1d28;
+      padding: 10px 18px; border-radius: 999px; font-size: 15px;
+      box-shadow: 0 8px 24px rgba(0,0,0,.4);
+      transition: opacity .35s ease, transform .35s ease; pointer-events: none;
+    }
+    #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    /* ---------- link-preview snapshot mode (?og=1) ---------- */
+    body.og #send-btn, body.og #envelope-screen { display: none; }
+    body.og { justify-content: center; gap: 40px; }
+    body.og #garden-wrap { width: auto; height: 96vh; }
+    body.og .og-text { display: block; }
+    .og-text { display: none; max-width: 40vw; }
+    .og-text h1 { font-weight: normal; font-size: 64px; line-height: 1.1; }
+    .og-text p { font-size: 28px; opacity: .7; font-style: italic; margin-top: 18px; }
   </style>
 </head>
 <body>
+  <div id="envelope-screen" role="button" tabindex="0" aria-label="Open your flowers">
+    <div class="env-float"><div class="envelope">
+      <div class="back"></div>
+      <div class="letter">💐</div>
+      <div class="front"></div>
+      <div class="flap"></div>
+      <div class="seal">♥</div>
+    </div></div>
+    <div class="env-text">
+      <h1 id="env-title">Someone sent you flowers</h1>
+      <p>tap to open</p>
+    </div>
+  </div>
+
   <div id="garden-wrap">
     <svg id="garden" xmlns="http://www.w3.org/2000/svg"
          viewBox="0 0 800 1000"
          preserveAspectRatio="xMidYMid meet"
          aria-label="Animated bouquet of peonies and lilies. Click to replay."></svg>
+    <div id="note-card" aria-live="polite" hidden>
+      <div class="to"></div>
+      <div class="msg"></div>
+      <div class="from"></div>
+    </div>
   </div>
+  <div class="og-text">
+    <h1>Someone sent you flowers 💐</h1>
+    <p>Tap to open your bouquet</p>
+  </div>
+
+  <button id="send-btn" type="button">💌 Send flowers</button>
+  <div id="toast" role="status" aria-live="polite"></div>
 
   <script>
     // All coordinates are in the fixed 800×1000 design canvas; the viewBox scales it.
@@ -108,8 +277,8 @@
       lin('paper-front-b', [[0, '#c9ad94'], [1, '#efe0d1']]);
       lin('ribbon', [[0, '#5e0f27'], [0.5, '#a42a50'], [1, '#c9506f']]);
 
-      const f = el('filter', { id: 'soft-shadow', x: '-20%', y: '-20%', width: '140%', height: '150%' }, defs);
-      el('feDropShadow', { dx: 0, dy: 4, stdDeviation: 5, 'flood-color': '#1a0409', 'flood-opacity': 0.45 }, f);
+      // Cheap static shadow (a gradient blob) instead of a per-frame SVG filter.
+      rad('flower-shadow', [[0, '#12030a', 0.42], [0.6, '#12030a', 0.18], [1, '#12030a', 0]]);
     }
 
     /* ------------------------------------------------------------------ shapes */
@@ -159,22 +328,24 @@
     function createPeony(parent, { x, y, r, pal, tilt = 0 }) {
       const P = PEONY[pal];
       const fill = k => `url(#pg-${pal}-${k})`;
-      const outer = el('g', { transform: `translate(${x} ${y}) rotate(${tilt})`, filter: 'url(#soft-shadow)' }, parent);
+      const outer = el('g', { transform: `translate(${x} ${y}) rotate(${tilt})` }, parent);
       const head = el('g', { class: 'head' }, outer);
       const layers = { back: [], inner: [], front: [] };
 
       const petal = (layer, bx, by, ang, w, h, grad, lobes) => {
         const a = placed(head, bx, by, ang);
         el('path', { d: ruffledPetal(w, h, lobes), fill: fill(grad), stroke: P.edge, 'stroke-opacity': 0.35, 'stroke-width': 1 }, a);
-        // faint veins
-        for (const dx of [-0.18, 0, 0.18]) {
-          el('path', {
-            d: `M 0 ${-h * 0.06} Q ${w * dx * 0.6} ${-h * 0.4} ${w * dx} ${-h * 0.78}`,
-            fill: 'none', stroke: '#ffffff', 'stroke-opacity': 0.14, 'stroke-width': 1
-          }, a);
-        }
+        // faint veins (one path, three strokes)
+        el('path', {
+          d: [-0.18, 0, 0.18].map(dx => `M 0 ${-h * 0.06} Q ${w * dx * 0.6} ${-h * 0.4} ${w * dx} ${-h * 0.78}`).join(' '),
+          fill: 'none', stroke: '#ffffff', 'stroke-opacity': 0.14, 'stroke-width': 1
+        }, a);
         layers[layer].push(a);
       };
+
+      const shadow = placed(head, r * 0.1, r * 0.24);
+      el('ellipse', { cx: 0, cy: 0, rx: r * 1.08, ry: r * 0.82, fill: 'url(#flower-shadow)' }, shadow);
+      layers.back.push(shadow);
 
       // 1. Broad outer guard petals fanned behind — the bowl's back wall.
       const nb = 7;
@@ -222,7 +393,7 @@
     }
 
     function createPeonyBud(parent, { x, y, r }) {
-      const outer = el('g', { transform: `translate(${x} ${y})`, filter: 'url(#soft-shadow)' }, parent);
+      const outer = el('g', { transform: `translate(${x} ${y})` }, parent);
       const a = el('g', { class: 'anim' }, outer);
       el('ellipse', { cx: 0, cy: -r * 0.1, rx: r, ry: r * 1.05, fill: 'url(#peony-bud)' }, a);
       el('path', { d: `M ${-r * 0.5} ${-r * 0.9} Q 0 ${-r * 0.4} ${r * 0.45} ${-r * 0.92}`, fill: 'none', stroke: '#f6a9c0', 'stroke-opacity': 0.5, 'stroke-width': 1.5 }, a);
@@ -236,7 +407,7 @@
 
     function createLily(parent, { x, y, r, rot, kind, flat = 0.8 }) {
       const L = LILY[kind];
-      const outer = el('g', { transform: `translate(${x} ${y}) rotate(${rot})`, filter: 'url(#soft-shadow)' }, parent);
+      const outer = el('g', { transform: `translate(${x} ${y}) rotate(${rot})` }, parent);
       const head = el('g', { class: 'head' }, outer);
       const plane = el('g', { transform: `scale(1 ${flat})` }, head);
       const tepals = [];
@@ -257,19 +428,22 @@
           el('path', { d: `M ${-wid * 0.32} ${-len * 0.82} Q 0 ${-len * 0.76} ${wid * 0.32} ${-len * 0.82}`, fill: 'none', stroke: '#7a2040', 'stroke-opacity': 0.18, 'stroke-width': 1.2 }, a);
           if (L.spots) {
             const n = Math.round(R(12, 18));
+            let d = '';
             for (let s = 0; s < n; s++) {
               const sy = -len * R(0.1, 0.55);
               const spread = wid * 0.26 * (1 - Math.abs(sy) / (len * 0.9));
-              el('ellipse', { cx: R(-spread, spread), cy: sy, rx: R(1.4, 2.6), ry: R(2, 4), fill: L.spots, 'fill-opacity': 0.85 }, a);
+              const cx = R(-spread, spread), rx = R(1.4, 2.6), ry = R(2, 4);
+              d += `M ${cx - rx} ${sy} a ${rx} ${ry} 0 1 0 ${2 * rx} 0 a ${rx} ${ry} 0 1 0 ${-2 * rx} 0 `;
             }
+            el('path', { d, fill: L.spots, 'fill-opacity': 0.85 }, a);
           }
           tepals.push(a);
         }
       }
-      el('ellipse', { cx: 0, cy: 0, rx: r * 0.26, ry: r * 0.26, fill: 'url(#lily-throat)' }, plane);
 
       // Stamens and pistil reach out toward the viewer (not flattened).
       const sg = el('g', { class: 'anim' }, head);
+      el('ellipse', { cx: 0, cy: 0, rx: r * 0.26, ry: r * 0.26 * flat, fill: 'url(#lily-throat)' }, sg);
       for (let k = 0; k < 6; k++) {
         const a = (k / 6) * Math.PI * 2 + R(-0.25, 0.25);
         const len = r * R(0.42, 0.56);
@@ -427,7 +601,7 @@
     }
 
     function createFrontPaper(parent) {
-      const a = el('g', { class: 'anim', style: `transform-origin: ${TIE.x}px ${TIE.y}px`, filter: 'url(#soft-shadow)' }, parent);
+      const a = el('g', { class: 'anim', style: `transform-origin: ${TIE.x}px ${TIE.y}px` }, parent);
       el('path', { d: `M 410 802 L 188 592 Q 300 662 446 630 Z`, fill: 'url(#paper-front-a)' }, a);
       el('path', { d: `M 188 592 Q 300 662 446 630`, fill: 'none', stroke: '#fffaf3', 'stroke-opacity': 0.7, 'stroke-width': 2 }, a);
       el('path', { d: `M 390 802 L 616 586 Q 502 664 352 642 Z`, fill: 'url(#paper-front-b)' }, a);
@@ -518,13 +692,19 @@
 
     const svg = document.getElementById('garden');
 
-    function build(s) {
-      anime.running.slice().forEach(a => a.pause());
+    let bouquetAnims = [];
+    // headStart (ms) fast-forwards the bloom so the reveal isn't bare stems.
+    function build(s, headStart = 0) {
+      // Only stop the bouquet's own animations (petal bursts etc. keep running).
+      bouquetAnims.forEach(a => a.pause());
+      svg.classList.remove('sway');
+      const pre = new Set(anime.running);
       svg.innerHTML = '';
       seed(s);
       buildDefs(svg);
 
       const bouquet = el('g', { id: 'bouquet', style: `transform-origin: ${TIE.x}px ${TIE.y}px` }, svg);
+      anime({ targets: bouquet, opacity: [0, 1], scale: [0.94, 1], duration: 1600, easing: 'easeOutCubic' });
       const back = createBackPaper(bouquet);
 
       const stemLayer = el('g', {}, bouquet);
@@ -570,18 +750,133 @@
       anime({ targets: front, scale: [0.6, 1], opacity: [0, 1], duration: 900, delay: 500, easing: 'easeOutCubic' });
       anime({ targets: ribbon, scale: [0, 1], duration: 650, delay: anime.stagger(90, { start: 2600 }), easing: 'easeOutBack' });
 
+      bouquetAnims = anime.running.filter(a => !pre.has(a));
+      if (headStart) bouquetAnims.forEach(a => { a.pause(); a.seek(Math.min(headStart, a.duration)); a.play(); });
+
       // Gentle idle motion once it has bloomed.
-      setTimeout(() => {
-        anime({ targets: bouquet, rotate: [-0.6, 0.6], duration: 4200, direction: 'alternate', loop: true, easing: 'easeInOutSine' });
-        svg.querySelectorAll('.head').forEach(h => {
-          anime({ targets: h, translateX: [R(-1.5, 0), R(0, 1.5)], translateY: [R(-1.5, 0), R(0, 1.5)], duration: R(2600, 3800), direction: 'alternate', loop: true, easing: 'easeInOutSine' });
-        });
-      }, 4600);
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => {
+        showNote();
+        svg.classList.add('sway');
+      }, 4600 - headStart);
     }
 
+    let idleTimer;
     let s = 11;
-    build(s);
     svg.addEventListener('click', () => build(++s));
+
+    /* ------------------------------------------------ personal note (URL params) */
+
+    // Links look like ?to=Sara&from=Hashir&note=I%20miss%20you — all optional.
+    const params = new URLSearchParams(location.search);
+    const clip = (v, n) => (v || '').trim().slice(0, n);
+    const gift = { to: clip(params.get('to'), 40), from: clip(params.get('from'), 40), note: clip(params.get('note'), 280) };
+
+    const card = document.getElementById('note-card');
+    function showNote() {
+      if (!gift.to && !gift.from && !gift.note) return;
+      // textContent only — never inject link text as HTML.
+      card.querySelector('.to').textContent = gift.to ? `Dear ${gift.to},` : '';
+      card.querySelector('.msg').textContent = gift.note || 'Thinking of you.';
+      card.querySelector('.from').textContent = gift.from ? `— ${gift.from}` : '';
+      card.hidden = false;
+      requestAnimationFrame(() => card.classList.add('show'));
+    }
+
+    /* ---------------------------------------------------------------- envelope */
+
+    const envScreen = document.getElementById('envelope-screen');
+    if (gift.from) document.getElementById('env-title').textContent = `${gift.from} sent you flowers`;
+    else if (gift.to) document.getElementById('env-title').textContent = `Flowers for ${gift.to}`;
+
+    let opened = false;
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const PETAL_COLORS = ['#f6b6c6', '#ee8fa8', '#fad3dc', '#f59a92', '#ffd9cc', '#fff4f0', '#d65f86', '#fbe3e8'];
+
+    // Petals spill up out of the open envelope, then drift down across the bouquet.
+    function petalBurst() {
+      const box = document.querySelector('.envelope').getBoundingClientRect();
+      const ox = box.left + box.width / 2, oy = box.top + box.height * 0.3;
+      const layer = document.createElement('div');
+      layer.id = 'petals';
+      document.body.appendChild(layer);
+      const H = innerHeight, W = innerWidth;
+      for (let i = 0; i < 34; i++) {
+        const p = document.createElement('i');
+        const size = 9 + Math.random() * 13;
+        p.style.width = `${size}px`;
+        p.style.height = `${size * (0.75 + Math.random() * 0.35)}px`;
+        p.style.background = `linear-gradient(135deg, #fff ${-40 + Math.random() * 30}%, ${PETAL_COLORS[i % PETAL_COLORS.length]})`;
+        layer.appendChild(p);
+        const ang = (-90 + (Math.random() * 2 - 1) * 62) * Math.PI / 180;
+        const dist = 120 + Math.random() * Math.min(W, H) * 0.42;
+        const peakX = ox + Math.cos(ang) * dist, peakY = oy + Math.sin(ang) * dist;
+        const endX = peakX + (Math.random() * 2 - 1) * 110;
+        const endY = Math.min(H + 40, peakY + H * (0.35 + Math.random() * 0.45));
+        const spin = (Math.random() < 0.5 ? -1 : 1) * (240 + Math.random() * 360);
+        const delay = Math.random() * 220;
+        anime({
+          targets: p,
+          translateX: [{ value: [ox, peakX], duration: 700, easing: 'easeOutCubic' }, { value: endX, duration: 2300, easing: 'easeInOutSine' }],
+          translateY: [{ value: [oy, peakY], duration: 700, easing: 'easeOutCubic' }, { value: endY, duration: 2300, easing: 'easeInQuad' }],
+          rotate: [{ value: [0, spin * 0.35], duration: 700, easing: 'linear' }, { value: spin, duration: 2300, easing: 'linear' }],
+          scale: [{ value: [0.2, 1], duration: 400, easing: 'easeOutBack' }, { value: 0.85, duration: 2600 }],
+          opacity: [{ value: [0, 1], duration: 200 }, { value: 1, duration: 1500 }, { value: 0, duration: 1100, easing: 'easeInQuad' }],
+          delay,
+        });
+      }
+      setTimeout(() => layer.remove(), 3500);
+    }
+
+    function openEnvelope() {
+      if (opened) return;
+      opened = true;
+      envScreen.classList.add('open');            // seal pops, flap lifts, letter rises
+      if (reduceMotion) {
+        build(s);
+        envScreen.classList.add('gone');
+        setTimeout(() => envScreen.remove(), 1600);
+        return;
+      }
+      setTimeout(petalBurst, 820);                 // petals spill out as the letter clears the rim
+      setTimeout(() => {
+        envScreen.classList.add('gone');           // envelope rushes toward you and dissolves…
+        build(s, 900);                             // …revealing a bouquet that's already opening
+      }, 1150);
+      setTimeout(() => envScreen.remove(), 2700);
+    }
+    envScreen.addEventListener('click', openEnvelope);
+    envScreen.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openEnvelope(); } });
+
+    /* ----------------------------------------------- send = copy this page's link */
+
+    const toast = document.getElementById('toast');
+    let toastTimer;
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+    document.getElementById('send-btn').addEventListener('click', async () => {
+      const url = location.href.split('#')[0];
+      try {
+        await navigator.clipboard.writeText(url);
+        showToast('Link copied 💌');
+      } catch (_) {
+        window.prompt('Copy this link:', url);
+      }
+    });
+
+    /* --------------------------------------------- ?og=1: link-preview snapshot */
+
+    if (params.has('og')) {
+      document.body.classList.add('og');
+      envScreen.remove();
+      build(s);
+      // Jump straight to the fully bloomed state for the screenshot.
+      anime.running.slice().forEach(an => { an.seek(an.duration); an.pause(); });
+    }
   </script>
 </body>
 </html>
